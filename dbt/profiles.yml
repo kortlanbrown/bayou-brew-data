@@ -1,0 +1,14 @@
+# Credentials come from environment variables, so no secrets live in this file.
+bayou_brew:
+  target: prod
+  outputs:
+    prod:
+      type: bigquery
+      method: service-account
+      keyfile: "{{ env_var('DBT_KEYFILE') }}"
+      project: "{{ env_var('BQ_PROJECT', 'bayou-brew-dw') }}"
+      dataset: analytics
+      location: US
+      threads: 4
+      job_execution_timeout_seconds: 300
+      priority: interactive

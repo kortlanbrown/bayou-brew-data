@@ -1,0 +1,76 @@
+version: 2
+
+models:
+  - name: stg_locations
+    description: Store locations.
+    columns:
+      - name: location_id
+        data_tests: [unique, not_null]
+
+  - name: stg_products
+    description: Menu items with list price and unit cost.
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Hot Coffee', 'Espresso', 'Cold Coffee', 'Tea', 'Seasonal', 'Food', 'Retail']
+
+  - name: stg_employees
+    columns:
+      - name: employee_id
+        data_tests: [unique, not_null]
+      - name: location_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_locations')
+                field: location_id
+
+  - name: stg_customers
+    description: Customers with cleaned emails and standardized phone numbers.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: email
+        data_tests: [not_null]
+
+  - name: stg_orders
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: channel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['In-Store', 'Mobile App', 'Delivery']
+      - name: payment_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Card', 'Apple Pay', 'Cash', 'App Wallet']
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Completed', 'Refunded']
+      - name: customer_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+
+  - name: stg_order_items
+    columns:
+      - name: order_item_id
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id

@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Mirror of the Bayou Brew point-of-sale database (Neon Postgres), reloaded daily.
+    database: "{{ env_var('BQ_PROJECT', 'bayou-brew-dw') }}"
+    schema: raw
+    tables:
+      - name: locations
+      - name: products
+      - name: employees
+      - name: customers
+      - name: orders
+      - name: order_items

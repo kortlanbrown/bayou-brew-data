@@ -1,0 +1,51 @@
+name: Daily pipeline
+
+# Every morning: simulate yesterday's sales → load Neon into BigQuery → rebuild + test dbt models
+on:
+  schedule:
+    - cron: "17 11 * * *"   # 11:17 UTC ≈ 5:17am Central
+  workflow_dispatch:        # "Run workflow" button on GitHub
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEON_URL: ${{ secrets.NEON_URL }}
+      BQ_PROJECT: bayou-brew-dw
+      GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/keys/sa.json
+      DBT_KEYFILE: ${{ github.workspace }}/keys/sa.json
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Write Google service account key
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+        run: |
+          mkdir -p keys
+          printf '%s' "$GCP_SA_KEY" > keys/sa.json
+
+      - name: 1) Seed source database (first run only)
+        run: python generate/seed_history.py --if-empty
+
+      - name: 2) Simulate new sales in Neon
+        run: python generate/daily.py
+
+      - name: 3) Load Neon → BigQuery raw
+        run: python pipeline/load_to_bigquery.py
+
+      - name: 4) Transform + test with dbt
+        working-directory: dbt
+        run: dbt build --profiles-dir .
+
+      - name: Remove key
+        if: always()
+        run: rm -f keys/sa.json

@@ -1,0 +1,8 @@
+faker
+pandas
+psycopg2-binary
+python-dotenv
+google-cloud-bigquery
+pyarrow
+db-dtypes
+dbt-bigquery==1.12.4
